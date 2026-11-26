@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #f4f8f7;
+    background-image:
+      radial-gradient(at 10% 10%, rgba(20, 155, 155, 0.08) 0px, transparent 48%),
+      radial-gradient(at 92% 88%, rgba(235, 186, 153, 0.14) 0px, transparent 45%);
+    background-attachment: fixed;
+    color: #102325;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

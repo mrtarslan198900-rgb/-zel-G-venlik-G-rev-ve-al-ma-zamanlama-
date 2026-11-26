@@ -1,0 +1,8 @@
+{
+  "name": "Kalkan Özel Güvenlik",
+  "description": "5188 sayılı Kanun kapsamında özel güvenlik nöbet, devriye, tesis denetimi ve hizmet yönetim uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
