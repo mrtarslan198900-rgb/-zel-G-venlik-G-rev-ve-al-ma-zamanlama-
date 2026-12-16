@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { supabase } from './lib/supabase';
+import { AuthGate } from './components/AuthGate';
+import { OrganizationGate, type OrganizationMembership } from './components/OrganizationGate';
 import {
   CalendarCheck,
   ClipboardCheck,
@@ -93,6 +96,58 @@ function loadInitialState(): PersistedState {
 }
 
 export default function App() {
+  const [authSession, setAuthSession] = useState<import('@supabase/supabase-js').Session | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [memberships, setMemberships] = useState<OrganizationMembership[]>([]);
+  const [selectedOrganization, setSelectedOrganization] = useState<OrganizationMembership | null>(null);
+  const [membershipLoading, setMembershipLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  useEffect(() => {
+    if (!supabase) { setAuthReady(true); return; }
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) setAuthError(error.message);
+      setAuthSession(data.session);
+      setAuthReady(true);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthSession(session);
+      setSelectedOrganization(null);
+      setMemberships([]);
+      setAuthError('');
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !authSession?.user) return;
+    let cancelled = false;
+    setMembershipLoading(true);
+    supabase
+      .from('org_memberships')
+      .select('org_id, role, organizations(id, name)')
+      .eq('user_id', authSession.user.id)
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) setAuthError(`Kuruluşlar yüklenemedi: ${error.message}`);
+        else {
+          const rows = (data ?? []).flatMap((row: any) => {
+            const org = Array.isArray(row.organizations) ? row.organizations[0] : row.organizations;
+            return org ? [{ orgId: row.org_id, role: row.role, name: org.name }] : [];
+          }) as OrganizationMembership[];
+          setMemberships(rows);
+          if (rows.length === 1) setSelectedOrganization(rows[0]);
+        }
+        setMembershipLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [authSession?.user.id]);
+
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) setAuthError(error.message);
+  };
   const [state, setState] = useState<PersistedState>(() => loadInitialState());
   const [activeView, setActiveView] = useState<AppView>(() =>
     state.started ? 'home' : 'welcome',
@@ -330,6 +385,15 @@ export default function App() {
       profile: INITIAL_PROFILE,
     });
   };
+
+  if (!supabase) {
+    return <div className="min-h-screen flex items-center justify-center p-6 bg-[#F4F8F7]"><div className="max-w-lg rounded-3xl bg-white p-8 shadow-xl"><h1 className="text-xl font-bold text-[#102325]">Supabase yapılandırması gerekli</h1><p className="mt-3 text-sm text-[#52696C]">GitHub deposundaki .env.example dosyasını kopyalayın, Supabase Project URL ve publishable/anon anahtarını yerel ortam değişkenlerine ekleyin. service_role anahtarını kesinlikle kullanmayın.</p></div></div>;
+  }
+  if (!authReady) return <div className="min-h-screen flex items-center justify-center text-sm text-[#52696C]">Oturum kontrol ediliyor…</div>;
+  if (!authSession) return <AuthGate onError={setAuthError} externalError={authError} />;
+  if (membershipLoading) return <div className="min-h-screen flex items-center justify-center text-sm text-[#52696C]">Kuruluşlar yükleniyor…</div>;
+  if (!selectedOrganization) return <OrganizationGate memberships={memberships} userId={authSession.user.id} onSelect={setSelectedOrganization} onMembershipsChange={setMemberships} onError={setAuthError} externalError={authError} onSignOut={handleSignOut} />;
+  return <div className="min-h-screen flex items-center justify-center p-6 bg-[#F4F8F7]"><div className="max-w-xl rounded-3xl bg-white p-8 shadow-xl"><div className="text-xs font-semibold text-[#149B9B]">KALKAN ÖZEL GÜVENLİK</div><h1 className="mt-3 text-2xl font-bold text-[#102325]">{selectedOrganization.name}</h1><p className="mt-3 text-sm leading-relaxed text-[#52696C]">Kuruluş oturumu açıldı. Personel, vardiya, denetim ve acil durum ekranları henüz kuruluş bazlı Supabase verilerine taşınmadı. Veri karışmasını önlemek için eski demo ekranları bu aşamada kilitli tutuluyor.</p><div className="mt-5 flex flex-wrap gap-3"><button onClick={() => { setSelectedOrganization(null); }} className="rounded-full bg-[#149B9B] px-5 py-3 text-sm font-semibold text-white">Kuruluş değiştir</button><button onClick={handleSignOut} className="rounded-full border border-[#D8E7E5] px-5 py-3 text-sm font-semibold text-[#324B4E]">Güvenli çıkış</button></div><p className="mt-4 text-xs text-[#7A8D90]">Sonraki aşama: seçili kuruluşun verilerini Supabase'e bağlamak.</p></div></div>;
 
   if (activeView === 'welcome') {
     return (
