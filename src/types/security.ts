@@ -4,7 +4,8 @@ export type AppView =
   | 'services'
   | 'booking'
   | 'inspection'
-  | 'profile';
+  | 'profile'
+  | 'library';
 
 export type ServiceCategory = 'Tümü' | 'Fiziki' | 'Elektronik' | 'Danışmanlık';
 
