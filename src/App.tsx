@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
   CalendarCheck,
   ClipboardCheck,
   Home,
@@ -39,6 +40,11 @@ import {
   OfficersModal,
   QrVerifyModal,
 } from './components/ActionModals';
+
+// The PDF reader (pdf.js + page-flip) loads only when the library is opened.
+const LibraryView = lazy(() =>
+  import('./components/LibraryView').then((m) => ({ default: m.LibraryView })),
+);
 
 const STORAGE_KEY = 'kalkan_security_state_v1';
 
@@ -363,6 +369,7 @@ export default function App() {
                 { id: 'services', label: 'Hizmetler' },
                 { id: 'booking', label: 'Nöbetler' },
                 { id: 'inspection', label: 'Denetim' },
+                { id: 'library', label: 'Kitaplık' },
                 { id: 'profile', label: 'Profil' },
               ] as const
             ).map((item) => {
@@ -454,6 +461,12 @@ export default function App() {
           />
         )}
 
+        {activeView === 'library' && (
+          <Suspense fallback={null}>
+            <LibraryView />
+          </Suspense>
+        )}
+
         {activeView === 'profile' && (
           <ProfileView
             profile={state.profile}
@@ -473,7 +486,7 @@ export default function App() {
         aria-label="Mobil gezinme çubuğu"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E1EEEC] pb-safe"
       >
-        <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
+        <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
           <button
             type="button"
             onClick={() => setActiveView('home')}
@@ -510,6 +523,19 @@ export default function App() {
             <ClipboardCheck className="w-5 h-5" aria-hidden="true" />
             <span className="text-[11px] font-semibold leading-none">
               Denetim
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveView('library')}
+            className={`flex flex-col items-center justify-center gap-1 cursor-pointer ${
+              activeView === 'library' ? 'text-[#149B9B]' : 'text-[#6D8588]'
+            }`}
+          >
+            <BookOpen className="w-5 h-5" aria-hidden="true" />
+            <span className="text-[11px] font-semibold leading-none">
+              Kitaplık
             </span>
           </button>
 
